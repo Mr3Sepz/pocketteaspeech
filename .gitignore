@@ -1,0 +1,17 @@
+# build output
+build*/
+dist/
+device-out/
+# never commit anything derived from the game
+baked/
+gamedata/
+private/
+saves/
+CoffeeTalk_Data/
+*.assets
+*.resS
+*.resource
+# misc
+*.log
+.venv/
+__pycache__/
