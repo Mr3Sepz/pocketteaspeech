@@ -13,6 +13,8 @@ pkg_check_modules(SDL2 REQUIRED IMPORTED_TARGET sdl2)
 
 add_executable(pocketteaspeech
   src/main.cpp
+  src/Viewer.cpp
+  src/spine/SpineLite.cpp
   src/stb_impl.cpp
 )
 

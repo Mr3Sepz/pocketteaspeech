@@ -10,8 +10,10 @@
 #   info           pocketteaspeech --info on the device
 #   run ARGS...    pocketteaspeech with ARGS; log and screenshots go to $OUT
 #   filtertest     screenshots + frame times for all scaling filters and zooms
+#   deploy-baked DIR   copy the parts of baked/ the viewer needs (spine, bar wall)
+#   viewertest     character viewer: screenshots, frame times, memory
 #   log            fetch log.txt written when started from the Ports menu
-#   all            deploy, probe, info, filtertest
+#   all            deploy, probe, info, filtertest (and viewertest if deployed)
 #
 # Environment:
 #   SSH_USER   default root
@@ -101,6 +103,24 @@ case "$CMD" in
     done
     run_remote zoom_anim --filter linear --frames 600 --bench --shot 200:shots/anim_200.png --shot 400:shots/anim_400.png
     ;;
+  deploy-baked)
+    SRC=$1
+    [ -f "$SRC/spine/index.json" ] || { echo "usage: deploy-baked <baked dir> (run tools/brewkit-py first)" >&2; exit 1; }
+    detect_dirs
+    WALL=$(python3 -c "import json,sys;d=json.load(open(sys.argv[1]));print(next(v['file'] for v in d.values() if v['name']=='BG-bg_InteriorWall'))" "$SRC/tex/sprites.json")
+    tar -C "$SRC" -cf - spine tex/sprites.json "$WALL" | remote "mkdir -p '$GAMEDIR/baked' && tar -C '$GAMEDIR/baked' -xf -"
+    echo "Copied spine/, tex/sprites.json and $WALL to $GAMEDIR/baked"
+    ;;
+  viewertest)
+    B="--baked baked --fixed-step"
+    run_remote viewer_freya $B --skeleton CharFreya-Spine3 --anim freya-look_front_giggle --frames 240 --bench \
+      --shot 60:shots/freya_linear.png
+    run_remote viewer_freya_nearest $B --filter nearest --skeleton CharFreya-Spine3 --anim freya-look_front_giggle \
+      --frames 120 --shot 60:shots/freya_nearest.png
+    run_remote viewer_cycle $B --cycle 0.5 --frames 3600 --bench --shot 600:shots/cycle_600.png \
+      --shot 1800:shots/cycle_1800.png --shot 3000:shots/cycle_3000.png
+    run_remote viewer_sheet $B --contact-sheet shots/contact_sheet.png
+    ;;
   log)
     detect_dirs
     remote "cat '$GAMEDIR/log.txt'"
@@ -110,6 +130,8 @@ case "$CMD" in
     "$0" "$HOST" probe
     "$0" "$HOST" info
     "$0" "$HOST" filtertest
+    detect_dirs
+    if remote "[ -f '$GAMEDIR/baked/spine/index.json' ]"; then "$0" "$HOST" viewertest; fi
     echo "Results in $OUT"
     ;;
   *)

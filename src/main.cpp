@@ -9,6 +9,7 @@
 //
 // Usage: pocketteaspeech [--info] [--windowed] [--frames N] [--shot N:file.png]...
 //                        [--filter nearest|linear|sharp] [--zoom Z] [--bench]
+//        pocketteaspeech --baked DIR ...   character viewer, see Viewer.cpp
 // Controls: A / F = next filter, B / Z = pause zoom, Start+Select / Esc = quit.
 
 #include <SDL.h>
@@ -21,6 +22,7 @@
 #include <string>
 #include <vector>
 
+#include "Viewer.h"
 #include "stb/stb_image_write.h"
 
 namespace {
@@ -45,6 +47,7 @@ struct Options {
     double fixedZoom = 0;  // 0 = animate
     Filter filter = Filter::Sharp;
     std::map<long, std::string> shots;
+    ViewerOptions viewer;  // used when --baked is given
 };
 
 bool parseArgs(int argc, char** argv, Options& o) {
@@ -57,6 +60,12 @@ bool parseArgs(int argc, char** argv, Options& o) {
         else if (a == "--bench") o.bench = true;
         else if (a == "--frames") o.frames = std::atol(next().c_str());
         else if (a == "--zoom") o.fixedZoom = std::atof(next().c_str());
+        else if (a == "--baked") o.viewer.baked = next();
+        else if (a == "--skeleton") o.viewer.skeleton = next();
+        else if (a == "--anim") o.viewer.anim = next();
+        else if (a == "--cycle") o.viewer.cycle = std::atof(next().c_str());
+        else if (a == "--contact-sheet") o.viewer.contactSheet = next();
+        else if (a == "--fixed-step") o.viewer.fixedStep = true;
         else if (a == "--filter") {
             std::string v = next();
             if (v == "nearest") o.filter = Filter::Nearest;
@@ -254,6 +263,15 @@ int main(int argc, char** argv) {
     }
     for (int i = 0; i < SDL_NumJoysticks(); ++i)
         if (SDL_IsGameController(i)) SDL_GameControllerOpen(i);
+
+    if (!opt.viewer.baked.empty()) {
+        opt.viewer.frames = opt.frames;
+        opt.viewer.shots = opt.shots;
+        opt.viewer.linear = opt.filter != Filter::Nearest;
+        int rc = runViewer(ren, opt.viewer);
+        SDL_Quit();
+        return rc;
+    }
 
     int outW = 0, outH = 0;
     SDL_GetRendererOutputSize(ren, &outW, &outH);
