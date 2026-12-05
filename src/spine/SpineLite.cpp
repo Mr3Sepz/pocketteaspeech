@@ -523,16 +523,12 @@ void AnimationState::applyEntry(Skeleton& sk, Entry& e, float alpha, bool attach
         const auto& o1 = tl.offsets[k];
         const auto& o2 = tl.offsets[k2];
         // No deform on this attachment yet (setup pose, or the attachment was
-        // just switched): apply the target fully instead of fading in from the
-        // setup shape, as Spine does.
-        float a = alpha;
-        if (sp.deform.size() != o1.size()) {
-            sp.deform.assign(o1.size(), 0.0f);
-            a = 1.0f;
-        }
+        // just switched): fade in from the setup shape (offsets 0). This gives
+        // the gradual lean towards the cup during the 0.2 s mix.
+        if (sp.deform.size() != o1.size()) sp.deform.assign(o1.size(), 0.0f);
         for (size_t i = 0; i < o1.size(); ++i) {
             float target = o1[i] + (o2[i] - o1[i]) * f;
-            sp.deform[i] += (target - sp.deform[i]) * a;
+            sp.deform[i] += (target - sp.deform[i]) * alpha;
         }
     }
     // events between last applied time and now (with loop wrap)
