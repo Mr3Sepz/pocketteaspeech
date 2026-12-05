@@ -22,6 +22,7 @@
 #include <string>
 #include <vector>
 
+#include "StoryTest.h"
 #include "Viewer.h"
 #include "stb/stb_image_write.h"
 
@@ -234,6 +235,8 @@ double percentile(std::vector<double> v, double p) {
 }  // namespace
 
 int main(int argc, char** argv) {
+    for (int i = 1; i < argc; ++i)
+        if (std::string(argv[i]) == "--story-test") return runStoryTest(argc, argv);  // no SDL needed
     Options opt;
     if (!parseArgs(argc, argv, opt)) {
         std::fprintf(stderr,

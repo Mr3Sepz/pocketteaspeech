@@ -203,7 +203,7 @@ Belegung ist über eine Konfigurationsdatei änderbar. Gamepad-Support läuft ü
 
 | Screen | Original (16:9) | Idee für 4:3 |
 |---|---|---|
-| Bar + Dialog | breite Bar, Textbox unten | Bar-Ausschnitt 533×400, Kamera rahmt den Sprecher automatisch. Textbox volle Breite, 3 Zeilen, Namensschild oben links |
+| Bar + Dialog | breite Bar, Textbox unten | Bar-Ausschnitt 533×400, Kamera rahmt die besetzten Plätze automatisch (meist 2 Gäste: passt). Bei 3+ Gästen oder einem bewusst freien Stuhl dazwischen zoomt die Kamera so weit heraus, bis alle Plätze im Bild sind (bis 711 Kunstpixel Breite = Original-16:9-Sicht, dann Faktor 0,9 statt 1,2). Textbox volle Breite, 3 Zeilen, Namensschild oben links |
 | Brewing | Panel ~1074×982, fast quadratisch | passt fast nativ zu 4:3: Zutatenraster links, 3 Slots + Stats rechts |
 | Handy | Hochformat-Telefon mittig | 4:3 lässt mehr Platz: Telefon größer, Text besser lesbar |
 | Zeitung | Vollbild-Grafik | herunterskaliert + Zoom/Scroll mit Stick |
