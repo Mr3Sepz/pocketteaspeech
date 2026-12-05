@@ -29,7 +29,7 @@ reference that could not be resolved (only seen in leniently read objects).
 | `story/<name>__<file>.json` | one Fungus flowchart (see below) |
 | `tex/sprites.json`, `tex/sprites/<file>/<pathId>_<name>.png` | every Sprite, cropped, with `rect, pivot, ppu, border` (9-slice) and source `texture` |
 | `tex/textures.json`, `tex/textures/<file>/<pathId>_<name>.png` | every Texture2D as PNG (DXT decoded), with original `format` |
-| `spine/index.json`, `spine/<skeleton>/` | `skeleton.json` (Spine 3.6.53), `skeleton.atlas`, page PNGs; index has Unity's `scale` (0.01) and `defaultMix` (0.2 s) |
+| `spine/index.json`, `spine/<skeleton>/` | `skeleton.json` (Spine 3.6.53), `skeleton.atlas`, page PNGs; index has Unity's `scale` (0.01) and `defaultMix` (crossfade between animations: **0** for 13 characters, 0.2 s only for Agent and Silver) |
 | `audio/index.json`, `audio/<file>/<pathId>_<name>.ogg/.wav` | Vorbis clips remuxed to Ogg **without re-encoding**; PCM16 and the one IMA ADPCM clip as WAV |
 | `fonts/index.json`, `fonts/*.ttf` | embedded fonts |
 | `loc/<lang>/say.json`, `loc/<lang>/ui.json` | `{key: {text}}`, ui entries also have `type` (`Font` rows map fonts per language) |

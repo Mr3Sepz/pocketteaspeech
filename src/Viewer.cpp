@@ -201,9 +201,14 @@ int runViewer(SDL_Renderer* ren, const ViewerOptions& opt) {
     json idx = json::parse(f, nullptr, false);
     std::vector<Character> chars;
     Uint64 t0 = SDL_GetPerformanceCounter();
-    for (auto& [name, _] : idx.items()) {
+    for (auto& [name, info] : idx.items()) {
         Character c;
-        if (loadCharacter(ren, opt.baked + "/spine/" + name, c)) chars.push_back(std::move(c));
+        if (loadCharacter(ren, opt.baked + "/spine/" + name, c)) {
+            // per-character crossfade time from the original SkeletonDataAsset
+            if (info.contains("defaultMix") && info["defaultMix"].is_number())
+                c.data->defaultMix = info["defaultMix"].get<float>();
+            chars.push_back(std::move(c));
+        }
     }
     SDL_Log("loaded %zu skeletons in %.0f ms, RSS %ld KB", chars.size(),
             double(SDL_GetPerformanceCounter() - t0) * 1000.0 / double(SDL_GetPerformanceFrequency()), residentKB());

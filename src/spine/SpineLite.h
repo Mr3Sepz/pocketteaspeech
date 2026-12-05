@@ -114,7 +114,9 @@ struct SkeletonData {
     std::vector<Attachment> attachments;
     std::vector<Animation> animations;
     std::unordered_map<std::string, int> animationIndex;
-    float defaultMix = 0.2f;
+    // Crossfade time between animations. Comes from Unity's SkeletonDataAsset
+    // (spine/index.json): 0 for 13 of the 15 characters, 0.2 s for Agent and Silver.
+    float defaultMix = 0.0f;
     std::vector<std::string> warnings;
 
     // dir must contain skeleton.json, skeleton.atlas and the page PNGs
