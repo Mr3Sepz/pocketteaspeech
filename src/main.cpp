@@ -64,6 +64,9 @@ bool parseArgs(int argc, char** argv, Options& o) {
         else if (a == "--skeleton") o.viewer.skeleton = next();
         else if (a == "--anim") o.viewer.anim = next();
         else if (a == "--cycle") o.viewer.cycle = std::atof(next().c_str());
+        else if (a == "--filter-cycle") o.viewer.filterCycle = std::atof(next().c_str());
+        else if (a == "--label") o.viewer.label = true;
+        else if (a == "--sequence") o.viewer.sequence = next();
         else if (a == "--contact-sheet") o.viewer.contactSheet = next();
         else if (a == "--fixed-step") o.viewer.fixedStep = true;
         else if (a == "--filter") {
@@ -235,7 +238,9 @@ int main(int argc, char** argv) {
     if (!parseArgs(argc, argv, opt)) {
         std::fprintf(stderr,
                      "usage: pocketteaspeech [--info] [--windowed] [--frames N] [--shot N:file.png]\n"
-                     "                       [--filter nearest|linear|sharp] [--zoom Z] [--bench]\n");
+                     "                       [--filter nearest|linear|sharp] [--zoom Z] [--bench]\n"
+                     "                       [--baked DIR --skeleton NAME --anim NAME --cycle SEC]\n"
+                     "                       [--filter-cycle SEC] [--label] [--sequence anim:sec,...]\n");
         return 2;
     }
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER | SDL_INIT_TIMER) != 0) {

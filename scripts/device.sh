@@ -119,6 +119,10 @@ case "$CMD" in
       --frames 120 --shot 60:shots/freya_nearest.png
     run_remote viewer_cycle $B --cycle 0.5 --frames 3600 --bench --shot 600:shots/cycle_600.png \
       --shot 1800:shots/cycle_1800.png --shot 3000:shots/cycle_3000.png
+    run_remote viewer_transition $B --skeleton CharFreya-Spine3 --label \
+      --sequence freya-look_front_idle:1,freya-look_front_drink:1.5 --frames 170 --bench \
+      --shot 58:shots/trans_058.png --shot 61:shots/trans_061.png --shot 64:shots/trans_064.png \
+      --shot 148:shots/trans_148.png --shot 151:shots/trans_151.png --shot 154:shots/trans_154.png
     run_remote viewer_sheet $B --contact-sheet shots/contact_sheet.png
     ;;
   log)

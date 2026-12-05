@@ -490,7 +490,15 @@ void AnimationState::applyEntry(Skeleton& sk, Entry& e, float alpha, bool attach
     if (attachments) {
         for (const auto& tl : an.attachments) {
             int k = findKey(tl.times, t);
-            if (k >= 0) sk.slots[tl.slot].attachment = tl.attachment[k];
+            if (k < 0) continue;
+            SlotPose& sp = sk.slots[tl.slot];
+            if (sp.attachment != tl.attachment[k]) {
+                // A new attachment starts without deform (like Spine's Slot.setAttachment).
+                // Keeping the old offsets made a new head mesh fade in from the old
+                // shape while mouth/eyes did not - the "mouth left behind" bug.
+                sp.attachment = tl.attachment[k];
+                sp.deform.clear();
+            }
         }
     }
     for (const auto& tl : an.translates) {
@@ -514,10 +522,17 @@ void AnimationState::applyEntry(Skeleton& sk, Entry& e, float alpha, bool attach
         size_t k2 = std::min<size_t>(k + 1, tl.times.size() - 1);
         const auto& o1 = tl.offsets[k];
         const auto& o2 = tl.offsets[k2];
-        if (sp.deform.size() != o1.size()) sp.deform.assign(o1.size(), 0.0f);
+        // No deform on this attachment yet (setup pose, or the attachment was
+        // just switched): apply the target fully instead of fading in from the
+        // setup shape, as Spine does.
+        float a = alpha;
+        if (sp.deform.size() != o1.size()) {
+            sp.deform.assign(o1.size(), 0.0f);
+            a = 1.0f;
+        }
         for (size_t i = 0; i < o1.size(); ++i) {
             float target = o1[i] + (o2[i] - o1[i]) * f;
-            sp.deform[i] += (target - sp.deform[i]) * alpha;
+            sp.deform[i] += (target - sp.deform[i]) * a;
         }
     }
     // events between last applied time and now (with loop wrap)

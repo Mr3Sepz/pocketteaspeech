@@ -25,6 +25,77 @@ namespace {
 
 constexpr int kArtW = 533, kArtH = 400;
 
+// Small 5x7 bitmap font for the on-screen test label.  Only the glyphs used by
+// the filter label are included; this keeps the viewer free of a font dependency.
+struct Glyph {
+    char ch;
+    unsigned char rows[7];
+};
+
+const Glyph kGlyphs[] = {
+    {'A', {0x0E, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11}},
+    {'E', {0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x1F}},
+    {'F', {0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x10}},
+    {'H', {0x11, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11}},
+    {'I', {0x1F, 0x04, 0x04, 0x04, 0x04, 0x04, 0x1F}},
+    {'L', {0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x1F}},
+    {'N', {0x11, 0x19, 0x15, 0x13, 0x11, 0x11, 0x11}},
+    {'O', {0x0E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E}},
+    {'P', {0x1E, 0x11, 0x11, 0x1E, 0x10, 0x10, 0x10}},
+    {'R', {0x1E, 0x11, 0x11, 0x1E, 0x14, 0x12, 0x11}},
+    {'S', {0x0F, 0x10, 0x10, 0x0E, 0x01, 0x01, 0x1E}},
+    {'T', {0x1F, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04}},
+    {'U', {0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E}},
+    {'3', {0x1E, 0x01, 0x01, 0x0E, 0x01, 0x01, 0x1E}},
+    {' ', {0, 0, 0, 0, 0, 0, 0}},
+    {':', {0, 0x04, 0x04, 0, 0x04, 0x04, 0}},
+    {'=', {0, 0x1F, 0, 0x1F, 0, 0, 0}},
+    {'-', {0, 0, 0, 0x1F, 0, 0, 0}},
+    {'.', {0, 0, 0, 0, 0, 0x04, 0x04}},
+    {'/', {0x01, 0x02, 0x04, 0x08, 0x10, 0, 0}},
+};
+
+const unsigned char* glyphRows(char c) {
+    for (const auto& g : kGlyphs)
+        if (g.ch == c) return g.rows;
+    return nullptr;
+}
+
+int textWidth(const std::string& s, int scale) {
+    return int(s.size()) * 6 * scale;
+}
+
+void drawText(SDL_Renderer* r, int x, int y, const std::string& s, int scale) {
+    int cx = x;
+    for (char c : s) {
+        const unsigned char* rows = glyphRows(c);
+        if (rows) {
+            for (int row = 0; row < 7; ++row) {
+                for (int col = 0; col < 5; ++col) {
+                    if (rows[row] & (1u << (4 - col))) {
+                        SDL_Rect px{cx + col * scale, y + row * scale, scale, scale};
+                        SDL_RenderFillRect(r, &px);
+                    }
+                }
+            }
+        }
+        cx += 6 * scale;
+    }
+}
+
+void drawLabel(SDL_Renderer* r, int x, int y, const std::string& line1, const std::string& line2) {
+    const int scale = 2, lineH = 10 * scale;
+    int w = std::max(textWidth(line1, scale), textWidth(line2, scale));
+    SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(r, 0, 0, 0, 190);
+    SDL_Rect bg{x - 5, y - 5, w + 10, lineH * 2 + 10};
+    SDL_RenderFillRect(r, &bg);
+    SDL_SetRenderDrawColor(r, 255, 255, 255, 255);
+    drawText(r, x, y, line1, scale);
+    drawText(r, x, y + lineH, line2, scale);
+    SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_NONE);
+}
+
 SDL_Texture* loadTexture(SDL_Renderer* r, const std::string& path, bool linear, bool premultiplied) {
     int w, h, n;
     unsigned char* px = stbi_load(path.c_str(), &w, &h, &n, 4);
@@ -168,6 +239,21 @@ int runViewer(SDL_Renderer* ren, const ViewerOptions& opt) {
         auto it = std::find(names.begin(), names.end(), opt.anim);
         if (it != names.end()) play(chars[cur], int(it - names.begin()));
     }
+    // --sequence: fixed list of animations with durations, like the game switching
+    // between poses (tests the crossfades, e.g. idle -> drink -> idle)
+    std::vector<std::pair<std::string, double>> seq;
+    for (size_t pos = 0; pos < opt.sequence.size();) {
+        size_t end = opt.sequence.find(',', pos);
+        std::string item = opt.sequence.substr(pos, end == std::string::npos ? std::string::npos : end - pos);
+        size_t colon = item.rfind(':');
+        if (colon != std::string::npos) seq.push_back({item.substr(0, colon), std::atof(item.c_str() + colon + 1)});
+        if (end == std::string::npos) break;
+        pos = end + 1;
+    }
+    size_t seqIdx = 0;
+    double seqTimer = 0;
+    if (!seq.empty() && !chars[cur].state->setAnimation(0, seq[0].first, true))
+        SDL_Log("sequence: unknown animation %s", seq[0].first.c_str());
     auto announce = [&]() {
         SDL_Log("showing %s / %s", chars[cur].data->name.c_str(), chars[cur].animNames[chars[cur].anim].c_str());
     };
@@ -177,14 +263,18 @@ int runViewer(SDL_Renderer* ren, const ViewerOptions& opt) {
     SDL_GetRendererOutputSize(ren, &outW, &outH);
     SDL_Texture* art = SDL_CreateTexture(ren, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_TARGET, kArtW, kArtH);
     bool linear = opt.linear;
+    SDL_Log("Filter: %s", linear ? "linear" : "nearest");
     Uint64 freq = SDL_GetPerformanceFrequency(), last = SDL_GetPerformanceCounter();
-    std::vector<double> frameMs;
+    std::vector<double> frameMs, intervalMs;
     double sinceCycle = 0;
+    double filterTimer = 0;
     long frame = 0;
     bool running = true;
     while (running) {
         Uint64 now = SDL_GetPerformanceCounter();
-        float dt = std::min(0.1f, float(double(now - last) / double(freq)));
+        double realMs = double(now - last) * 1000.0 / double(freq);
+        if (frame >= 10) intervalMs.push_back(realMs);  // skip start-up frames (uploads, shader compile)
+        float dt = std::min(0.1f, float(realMs / 1000.0));
         if (opt.fixedStep) dt = 1.0f / 60.0f;
         last = now;
         SDL_Event e;
@@ -205,7 +295,7 @@ int runViewer(SDL_Renderer* ren, const ViewerOptions& opt) {
                     case SDLK_RIGHT: step(1, 0); break;
                     case SDLK_UP: step(0, -1); break;
                     case SDLK_DOWN: step(0, 1); break;
-                    case SDLK_f: linear = !linear; break;
+                    case SDLK_f: linear = !linear; filterTimer = 0; break;
                     default: break;
                 }
             }
@@ -216,12 +306,31 @@ int runViewer(SDL_Renderer* ren, const ViewerOptions& opt) {
                     case SDL_CONTROLLER_BUTTON_DPAD_RIGHT: step(1, 0); break;
                     case SDL_CONTROLLER_BUTTON_DPAD_UP: step(0, -1); break;
                     case SDL_CONTROLLER_BUTTON_DPAD_DOWN: step(0, 1); break;
-                    case SDL_CONTROLLER_BUTTON_A: linear = !linear; SDL_Log("filter %s", linear ? "linear" : "nearest"); break;
+                    case SDL_CONTROLLER_BUTTON_A: linear = !linear; filterTimer = 0; SDL_Log("filter %s", linear ? "linear" : "nearest"); break;
                     default: break;
                 }
                 if (gc && SDL_GameControllerGetButton(gc, SDL_CONTROLLER_BUTTON_START) &&
                     SDL_GameControllerGetButton(gc, SDL_CONTROLLER_BUTTON_BACK))
                     running = false;
+            }
+        }
+        if (opt.filterCycle > 0) {
+            filterTimer += dt;
+            if (filterTimer >= opt.filterCycle) {
+                filterTimer = 0;
+                linear = !linear;
+                SDL_Log("Filter: %s", linear ? "linear" : "nearest");
+            }
+        }
+        if (!seq.empty()) {
+            seqTimer += dt;
+            if (seqTimer >= seq[seqIdx].second) {
+                seqTimer = 0;
+                seqIdx = (seqIdx + 1) % seq.size();
+                if (!chars[cur].state->setAnimation(0, seq[seqIdx].first, true))
+                    SDL_Log("sequence: unknown animation %s", seq[seqIdx].first.c_str());
+                else
+                    SDL_Log("frame %ld: %s", frame, seq[seqIdx].first.c_str());
             }
         }
         if (opt.cycle > 0) {
@@ -256,6 +365,18 @@ int runViewer(SDL_Renderer* ren, const ViewerOptions& opt) {
         double s = std::min(double(outW) / kArtW, double(outH) / kArtH);
         SDL_Rect out{int((outW - kArtW * s) / 2), int((outH - kArtH * s) / 2), int(kArtW * s + 0.5), int(kArtH * s + 0.5)};
         SDL_RenderCopy(ren, art, nullptr, &out);
+        if (opt.label) {
+            std::string line1 = std::string("FILTER: ") + (linear ? "LINEAR" : "NEAREST");
+            std::string line2;
+            if (opt.filterCycle > 0) {
+                char buf[32];
+                std::snprintf(buf, sizeof(buf), "AUTO %.0fS", opt.filterCycle);
+                line2 = buf;
+            } else {
+                line2 = "A = FILTER";
+            }
+            drawLabel(ren, out.x + 10, out.y + 10, line1, line2);
+        }
         ++frame;
         auto shot = opt.shots.find(frame);
         if (shot != opt.shots.end()) {
@@ -265,6 +386,13 @@ int runViewer(SDL_Renderer* ren, const ViewerOptions& opt) {
         frameMs.push_back(double(SDL_GetPerformanceCounter() - w0) * 1000.0 / double(freq));
         SDL_RenderPresent(ren);
         if (opt.frames > 0 && frame >= opt.frames) running = false;
+    }
+    if (!intervalMs.empty()) {
+        long slow = std::count_if(intervalMs.begin(), intervalMs.end(), [](double v) { return v > 20.0; });
+        std::sort(intervalMs.begin(), intervalMs.end());
+        SDL_Log("bench interval (present to present, without first 10 frames) p50=%.2f p95=%.2f max=%.2f "
+                "slow(>20ms)=%ld of %zu", intervalMs[intervalMs.size() / 2], intervalMs[intervalMs.size() * 95 / 100],
+                intervalMs.back(), slow, intervalMs.size());
     }
     std::sort(frameMs.begin(), frameMs.end());
     if (!frameMs.empty())
