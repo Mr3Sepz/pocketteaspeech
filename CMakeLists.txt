@@ -15,6 +15,8 @@ add_executable(pocketteaspeech
   src/main.cpp
   src/Viewer.cpp
   src/StoryTest.cpp
+  src/SceneShot.cpp
+  src/scene/BarScene.cpp
   src/story/Story.cpp
   src/spine/SpineLite.cpp
   src/stb_impl.cpp

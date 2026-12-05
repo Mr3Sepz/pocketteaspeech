@@ -22,6 +22,7 @@
 #include <string>
 #include <vector>
 
+#include "SceneShot.h"
 #include "StoryTest.h"
 #include "Viewer.h"
 #include "stb/stb_image_write.h"
@@ -235,8 +236,19 @@ double percentile(std::vector<double> v, double p) {
 }  // namespace
 
 int main(int argc, char** argv) {
-    for (int i = 1; i < argc; ++i)
+    bool sceneShot = false;
+    for (int i = 1; i < argc; ++i) {
         if (std::string(argv[i]) == "--story-test") return runStoryTest(argc, argv);  // no SDL needed
+        if (std::string(argv[i]) == "--scene-shot") sceneShot = true;
+    }
+    if (sceneShot) {
+        SDL_Init(SDL_INIT_VIDEO);
+        SDL_Window* w = SDL_CreateWindow("pocketteaspeech", 0, 0, 64, 64, SDL_WINDOW_HIDDEN);
+        SDL_Renderer* r = w ? SDL_CreateRenderer(w, -1, SDL_RENDERER_TARGETTEXTURE) : nullptr;
+        int rc = r ? runSceneShot(r, argc, argv) : 1;
+        SDL_Quit();
+        return rc;
+    }
     Options opt;
     if (!parseArgs(argc, argv, opt)) {
         std::fprintf(stderr,

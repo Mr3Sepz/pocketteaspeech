@@ -4,7 +4,7 @@
 Usage:
     python3 brewkit.py <path to CoffeeTalk_Data> <output dir> [--only STEP,...] [--langs en,de]
 
-Steps (default: all): index, raw, story, sprites, textures, spine, audio, fonts, loc, video, manifest
+Steps (default: all): index, raw, components, story, sprites, textures, spine, audio, fonts, loc, video, manifest
 
 Needs: pip install UnityPy TypeTreeGeneratorAPI fsb5 Pillow
 
@@ -258,6 +258,32 @@ def step_raw(g: Game, out: Path) -> None:
     for fname, items in per_file.items():
         write_json(out / "raw" / "hierarchy" / f"{safe(fname)}.json", items, compact=True)
     log(f"hierarchy: {sum(len(v) for v in per_file.values())} entries in {len(per_file)} files")
+
+
+# ---------------------------------------------------------------- components
+
+COMPONENT_TYPES = {"SpriteRenderer", "Camera", "Canvas", "CanvasGroup", "Animator", "ParticleSystem",
+                   "ParticleSystemRenderer", "AudioSource", "Light", "SpriteMask", "MeshRenderer"}
+
+
+def step_components(g: Game, out: Path) -> None:
+    """Native Unity components needed to rebuild scenes: sprites, cameras, canvases ..."""
+    per_file = defaultdict(dict)
+    counts = Counter()
+    for oid, obj in g.objects.items():
+        t = obj.type.name
+        if t not in COMPONENT_TYPES:
+            continue
+        try:
+            d = obj.read_typetree()
+        except Exception:
+            continue
+        fields = g.clean(obj, d)
+        per_file[oid.split(":")[0]][oid] = {"type": t, "go": g.ref(obj, d.get("m_GameObject")), "fields": fields}
+        counts[t] += 1
+    for fname, items in per_file.items():
+        write_json(out / "raw" / "components" / f"{safe(fname)}.json", items, compact=True)
+    log(f"components: {dict(counts)}")
 
 
 # --------------------------------------------------------------------- story
@@ -589,7 +615,7 @@ def step_manifest(g: Game, out: Path, langs: list[str]) -> None:
     log(f"manifest: {len(files)} files")
 
 
-STEPS = ["index", "raw", "story", "sprites", "textures", "spine", "audio", "fonts", "loc", "video", "manifest"]
+STEPS = ["index", "raw", "components", "story", "sprites", "textures", "spine", "audio", "fonts", "loc", "video", "manifest"]
 
 
 def main() -> int:
