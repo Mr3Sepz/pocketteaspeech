@@ -211,6 +211,11 @@ Belegung ist über eine Konfigurationsdatei änderbar. Gamepad-Support läuft ü
 
 **Vorgehen:** Für die fünf Kern-Screens erstellen wir zuerst **Mockups** (640×480), stimmen sie ab und übersetzen sie dann in Layout-Daten.
 
+**Stand der Abstimmung (2026-12-05):**
+- Dialog als **Textleiste unten** über die volle Breite (statt Sprechblasen), Pixelschrift in doppelter Größe.
+- Szenen-Ausschnitt ist eine **Option für Spieler**: *pixelgenau* (Szene 1:1, an den Rändern leicht beschnitten, Kamera schwenkt zum Sprecher) oder *ganze Szene* (16:9 vollständig, leicht verkleinert). Das Layout wird aus Seitenverhältnis und Auflösung berechnet (4:3, 3:2, 16:9, 1:1); Dual-Screen-Geräte bekommen später eine eigene Aufteilung (Szene oben, Text unten), ohne Testgerät aber nur „best effort“.
+- **Sprecher-Hinweise:** Porträt des Gasts in der Textleiste, Sprechblasen-Spitze an der Leiste zeigt auf den Sprecher, kleiner Pfeil über dem Kopf. Unbekannte Gäste („????“) bekommen dieselben Hinweise. Der Barista (eigener Name) spricht ohne Porträt und Spitze, die Leiste ist in seiner Namensfarbe umrandet.
+
 ---
 
 ## 6. Repo-Struktur
