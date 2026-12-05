@@ -23,6 +23,7 @@
 #include <vector>
 
 #include "SceneShot.h"
+int runPlay(int argc, char** argv);
 #include "StoryTest.h"
 #include "Viewer.h"
 #include "stb/stb_image_write.h"
@@ -240,6 +241,7 @@ int main(int argc, char** argv) {
     for (int i = 1; i < argc; ++i) {
         if (std::string(argv[i]) == "--story-test") return runStoryTest(argc, argv);  // no SDL needed
         if (std::string(argv[i]) == "--scene-shot") sceneShot = true;
+        if (std::string(argv[i]) == "--play") return runPlay(argc, argv);
     }
     if (sceneShot) {
         SDL_Init(SDL_INIT_VIDEO);

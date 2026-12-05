@@ -169,6 +169,7 @@ std::vector<Brew> possibleBrews(const StoryData& d, const BrewEvent& ev);
 struct Event {
     enum Type { Say, Brew, BlockEnded, EndDay, EndGame, EndingNotif, Error } type = Error;
     std::string speaker, text, key;    // Say
+    std::string character;             // Say: CharacterSpine object id (empty = narrator)
     const BrewEvent* brew = nullptr;   // Brew
     std::string message;               // Error / BlockEnded (block name)
 };

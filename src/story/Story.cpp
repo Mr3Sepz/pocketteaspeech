@@ -492,7 +492,8 @@ Event VM::run() {
             ++pc_;
             const Flowchart& fc = d_.flowcharts[blk.flowchart];
             std::string speaker, nameId = "None";
-            auto ch = d_.characterSpines.find(str(c.args, "character"));
+            ev.character = str(c.args, "character");
+            auto ch = d_.characterSpines.find(ev.character);
             if (ch != d_.characterSpines.end()) {
                 speaker = ch->second.nameText;
                 if (!ch->second.dialogueNameId.empty()) nameId = ch->second.dialogueNameId;

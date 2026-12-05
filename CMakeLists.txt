@@ -17,6 +17,9 @@ add_executable(pocketteaspeech
   src/StoryTest.cpp
   src/SceneShot.cpp
   src/scene/BarScene.cpp
+  src/PlayMain.cpp
+  src/game/InGame.cpp
+  src/text/PixelFont.cpp
   src/story/Story.cpp
   src/spine/SpineLite.cpp
   src/stb_impl.cpp

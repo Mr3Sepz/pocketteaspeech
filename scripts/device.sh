@@ -10,8 +10,9 @@
 #   info           pocketteaspeech --info on the device
 #   run ARGS...    pocketteaspeech with ARGS; log and screenshots go to $OUT
 #   filtertest     screenshots + frame times for all scaling filters and zooms
-#   deploy-baked DIR   copy the parts of baked/ the viewer needs (spine, bar wall)
+#   deploy-baked DIR   copy baked/ without audio, video and raw textures (~110 MB)
 #   viewertest     character viewer: screenshots, frame times, memory
+#   playtest       day 1 played automatically: screenshots, frame times, memory
 #   log            fetch log.txt written when started from the Ports menu
 #   all            deploy, probe, info, filtertest (and viewertest if deployed)
 #
@@ -107,9 +108,9 @@ case "$CMD" in
     SRC=$1
     [ -f "$SRC/spine/index.json" ] || { echo "usage: deploy-baked <baked dir> (run tools/brewkit-py first)" >&2; exit 1; }
     detect_dirs
-    WALL=$(python3 -c "import json,sys;d=json.load(open(sys.argv[1]));print(next(v['file'] for v in d.values() if v['name']=='BG-bg_InteriorWall'))" "$SRC/tex/sprites.json")
-    tar -C "$SRC" -cf - spine tex/sprites.json "$WALL" | remote "mkdir -p '$GAMEDIR/baked' && tar -C '$GAMEDIR/baked' -xf -"
-    echo "Copied spine/, tex/sprites.json and $WALL to $GAMEDIR/baked"
+    tar -C "$SRC" -cf - --exclude=audio --exclude=video --exclude=tex/textures . | \
+      remote "mkdir -p '$GAMEDIR/baked' && tar -C '$GAMEDIR/baked' -xf -"
+    echo "Copied baked/ (without audio, video, tex/textures) to $GAMEDIR/baked"
     ;;
   viewertest)
     B="--baked baked --fixed-step"
@@ -125,6 +126,12 @@ case "$CMD" in
       --shot 148:shots/trans_148.png --shot 151:shots/trans_151.png --shot 154:shots/trans_154.png
     run_remote viewer_sheet $B --contact-sheet shots/contact_sheet.png
     ;;
+  playtest)
+    run_remote play_pixel_de --play --baked baked --lang de --name Len --autoplay --fixed-step --frames 5400 \
+      --shot-every 600:shots/pixel_
+    run_remote play_full_en --play --baked baked --lang en --layout full --autoplay --fixed-step --frames 1800 \
+      --shot-every 600:shots/full_
+    ;;
   log)
     detect_dirs
     remote "cat '$GAMEDIR/log.txt'"
@@ -135,7 +142,7 @@ case "$CMD" in
     "$0" "$HOST" info
     "$0" "$HOST" filtertest
     detect_dirs
-    if remote "[ -f '$GAMEDIR/baked/spine/index.json' ]"; then "$0" "$HOST" viewertest; fi
+    if remote "[ -f '$GAMEDIR/baked/spine/index.json' ]"; then "$0" "$HOST" viewertest; "$0" "$HOST" playtest; fi
     echo "Results in $OUT"
     ;;
   *)

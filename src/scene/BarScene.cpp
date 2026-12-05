@@ -77,6 +77,7 @@ bool BarScene::load(SDL_Renderer* r, const std::string& baked, std::string* erro
         std::string name = go.value("name", "");
         if (!collectSprites) {
             seats_[name] = {x, y};
+            seatNameById_[tid] = name;
             if (name == "Middle Left") seatScale_ = sx;
         }
         auto sr = spriteRendererOfGo.find(t["go"].get<std::string>());
@@ -185,6 +186,16 @@ void BarScene::update(float dt) {
         if (a->visible) a->state->update(dt);
 }
 
+std::string BarScene::seatNameById(const std::string& id) const {
+    auto it = seatNameById_.find(id);
+    return it == seatNameById_.end() ? "" : it->second;
+}
+
+void BarScene::worldToView(float wx, float wy, float& px, float& py) const {
+    px = (wx - lastLeft_) * kPPU;
+    py = (lastTop_ - wy) * kPPU;
+}
+
 Camera BarScene::seatCamera(const std::string& seat) const {
     // the original's per-seat cameras: centre (seat x, 0.1), orthographic size 1.4
     float x = 0, y = 0;
@@ -218,6 +229,8 @@ SDL_Rect BarScene::draw(const Camera& cam, float aspect) {
     int viewH = int(std::lround(cam.ortho * 2 * kPPU));
     int viewW = int(std::lround(viewH * aspect));
     float left = cam.x - viewW / (2 * kPPU), top = cam.y + viewH / (2 * kPPU);
+    lastLeft_ = left;
+    lastTop_ = top;
     auto toPx = [&](float wx, float wy, float& px, float& py) {
         px = (wx - left) * kPPU;
         py = (top - wy) * kPPU;
@@ -234,9 +247,12 @@ SDL_Rect BarScene::draw(const Camera& cam, float aspect) {
             float x, y;
             if (!a->visible || !seatPosition(a->seat, x, y)) continue;
             a->state->apply(*a->skeleton);
+            for (size_t i = 0; i < a->skeleton->slots.size(); ++i)
+                if (a->hiddenSlots.count(a->data->slots[i].name)) a->skeleton->slots[i].attachment = -1;
             float px, py;
             toPx(x, y, px, py);
-            spl::render(r_, *a->skeleton, a->pages, std::round(px), std::round(py), seatScale_);
+            spl::render(r_, *a->skeleton, a->pages, std::round(px), std::round(py), seatScale_, false,
+                        Uint8(std::clamp(a->alpha, 0.0f, 1.0f) * 255));
         }
     };
     bool actorsDrawn = false;

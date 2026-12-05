@@ -6,6 +6,7 @@
 #include <SDL.h>
 
 #include <map>
+#include <set>
 #include <memory>
 #include <string>
 #include <vector>
@@ -33,6 +34,9 @@ struct Actor {
     std::vector<SDL_Texture*> pages;
     std::string seat;  // stage position name ("Middle Left" ...)
     bool visible = false;
+    float alpha = 1;                    // fade in / out
+    std::set<std::string> hiddenSlots;  // e.g. "Cup", "Smartphone"
+    float top = 2.6f;                   // head height above the seat (units), for markers
 };
 
 struct Camera {
@@ -55,6 +59,11 @@ public:
     SDL_Rect draw(const Camera& cam, float aspect);
     // camera presets of the original
     static Camera normal() { return {0.0f, -0.2f, 2.0f}; }
+    std::string seatNameById(const std::string& transformId) const;
+    float seatScale() const { return seatScale_; }
+    // world position -> pixel in the last drawn view (art pixels)
+    void worldToView(float wx, float wy, float& px, float& py) const;
+    std::map<std::string, std::unique_ptr<Actor>>& actors() { return actors_; }
     Camera seatCamera(const std::string& seat) const;  // zoom on one seat (ortho 1.4)
     // smallest camera (not smaller than the normal one) that shows all visible actors
     Camera frameActors(float aspect) const;
@@ -64,7 +73,9 @@ private:
     std::string baked_;
     std::vector<SpriteDraw> sprites_;
     std::map<std::string, std::pair<float, float>> seats_;
-    float seatScale_ = 1.0f;  // scale of the seat transforms (0.9 in the original)
+    float seatScale_ = 1.0f;
+    std::map<std::string, std::string> seatNameById_;
+    float lastLeft_ = 0, lastTop_ = 0;  // scale of the seat transforms (0.9 in the original)
     std::map<std::string, std::string> skeletonDirByKey_;
     std::map<std::string, float> mixByKey_;
     std::map<std::string, std::unique_ptr<Actor>> actors_;
